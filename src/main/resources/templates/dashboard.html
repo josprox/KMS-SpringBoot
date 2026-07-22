@@ -136,20 +136,14 @@
                     </svg>
                     Asistente de Activación
                 </h3>
-                <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1.25rem;">Selecciona el software para generar los comandos de activación KMS.</p>
+                <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1.25rem;">Descarga una vez el asistente: detecta la edición instalada y aplica solamente la GVLK compatible.</p>
                 
                 <div style="margin-bottom: 1.25rem;">
-                    <label for="productSelect" style="font-size: 0.75rem; margin-bottom: 0.5rem;">Seleccionar Producto</label>
-                    <select id="productSelect" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); color: white; padding: 0.75rem 1rem; border-radius: 0.5rem; width: 100%; font-family: var(--font-body); font-size: 0.9rem; outline: none; cursor: pointer;">
-                        <option value="win11pro" style="background: var(--bg-dark);">Windows 10/11 Pro</option>
-                        <option value="win11ent" style="background: var(--bg-dark);">Windows 10/11 Enterprise</option>
-                        <option value="winserver" style="background: var(--bg-dark);">Windows Server 2022 Standard</option>
-                        <option value="office" style="background: var(--bg-dark);">Office LTSC 2021 (Volumen)</option>
-                    </select>
+                    <a class="btn" href="/activate.ps1" download="activate.ps1" style="display: block; text-align: center; text-decoration: none;">Descargar activate.ps1</a>
                 </div>
                 
                 <div style="background: rgba(0, 0, 0, 0.2); border: 1px solid rgba(255, 255, 255, 0.04); padding: 1rem; border-radius: 0.50rem; font-family: monospace; font-size: 0.8rem; line-height: 1.5; color: #a855f7; word-break: break-all; margin-bottom: 1.25rem; flex-grow: 1; min-height: 120px;" id="commandDisplay">
-                    <!-- Dynamic Commands Filled Here -->
+                    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\activate.ps1
                 </div>
                 
                 <button id="copyBtn" class="btn" style="width: 100%; font-size: 0.85rem; padding: 0.75rem 1.2rem;">
@@ -171,31 +165,8 @@
         const softwareData = /*[[${softwareData}]]*/ [];
 
         // Dynamic Commands Logic
-        const productSelect = document.getElementById('productSelect');
         const commandDisplay = document.getElementById('commandDisplay');
         const copyBtn = document.getElementById('copyBtn');
-
-        const keys = {
-            win11pro: 'W269N-WFGWX-YVC9B-4J6C9-T83GX',
-            win11ent: 'NPPR9-FWDCX-D2C8J-H872K-2YT43',
-            winserver: 'VDYBN-27WPP-V4HQT-9V44D-G7C82',
-            office: 'FXYTK-NJJ8C-GB6C6-M8F3B-TYH8Y'
-        };
-
-        function updateCommands() {
-            const host = window.location.hostname || 'kms.corporate.local';
-            const val = productSelect.value;
-            const key = keys[val];
-            
-            if (val === 'office') {
-                commandDisplay.innerHTML = `cd "C:\\Program Files\\Microsoft Office\\Office16"<br>cscript ospp.vbs /inpkey:${key}<br>cscript ospp.vbs /sethst:${host}<br>cscript ospp.vbs /act`;
-            } else {
-                commandDisplay.innerHTML = `slmgr.vbs /ipk ${key}<br>slmgr.vbs /skms ${host}<br>slmgr.vbs /ato`;
-            }
-        }
-
-        productSelect.addEventListener('change', updateCommands);
-        window.addEventListener('DOMContentLoaded', updateCommands);
 
         copyBtn.addEventListener('click', () => {
             const rawText = commandDisplay.innerText;

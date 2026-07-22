@@ -91,6 +91,19 @@ El sistema utiliza el puerto **1688 (TCP)** para las activaciones externas.
 
 ## 🔑 Guía de Activación
 
+### Activación automática (recomendada)
+
+Desde el dashboard descarga `activate.ps1` y ejecútalo una sola vez en PowerShell como administrador:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\activate.ps1
+```
+
+El asistente detecta la edición instalada, selecciona únicamente su GVLK oficial y usa `kms.joss.red:1688`. También busca Office de 32 o 64 bits y configura sus instalaciones por volumen sin adivinar ni reinstalar una clave de otra suite. Windows Home/Core y las ediciones Evaluation se reportan como no compatibles y no se convierten a Pro.
+
+> [!IMPORTANT]
+> KMS sólo activa ediciones amparadas por licenciamiento por volumen de la organización. Una GVLK pública identifica el producto, pero no sustituye la licencia por volumen ni convierte una edición Retail/OEM/Home en una edición licenciada.
+
 ### 💻 Windows 10 / 11 Pro
 Ejecuta como Administrador:
 ```powershell
