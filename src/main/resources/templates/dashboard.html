@@ -1,262 +1,70 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head>
-    <title>Panel de Control - Administrador KMS</title>
-    <link rel="stylesheet" th:href="@{/css/style.css}">
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080b14">
+    <title>Centro de operaciones · KMS</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+    <script th:src="@{/js/dashboard.js}" defer></script>
 </head>
 <body class="dashboard-body">
-    <div class="dashboard-container">
-        <!-- Header -->
-        <div class="header">
-            <div>
-                <h1 style="margin: 0;">Gestión de KMS</h1>
-                <p style="color: var(--text-muted); margin-top: 0.25rem;">Monitoreo de activaciones corporativas</p>
-            </div>
-            <form th:action="@{/logout}" method="post">
-                <button type="submit" class="btn" style="background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: none; padding: 0.6rem 1.2rem; font-size: 0.85rem;">
-                    <span>Cerrar Sesión</span>
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-                        <polyline points="16 17 21 12 16 7"/>
-                        <line x1="21" y1="12" x2="9" y2="12"/>
-                    </svg>
-                </button>
-            </form>
+<div class="app-shell">
+    <header class="topbar">
+        <div class="brand-block">
+            <div class="brand-mark" aria-hidden="true">K</div>
+            <div><p class="eyebrow">Centro de operaciones</p><h1>KMS Corporate</h1></div>
         </div>
-
-        <!-- Stats Grid -->
-        <div class="stats">
-            <!-- Stat Card 1 -->
-            <div class="glass-card stat-card">
-                <div class="stat-info">
-                    <span class="stat-title">Activaciones Totales</span>
-                    <span class="stat-value" th:text="${totalActivations}">0</span>
-                </div>
-                <div class="stat-icon">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="2" y="2" width="20" height="8" rx="2" ry="2"/>
-                        <rect x="2" y="14" width="20" height="8" rx="2" ry="2"/>
-                        <line x1="6" y1="6" x2="6.01" y2="6"/>
-                        <line x1="6" y1="18" x2="6.01" y2="18"/>
-                    </svg>
-                </div>
-            </div>
-            
-            <!-- Stat Card 2 -->
-            <div class="glass-card stat-card stat-warning">
-                <div class="stat-info">
-                    <span class="stat-title">Ciclo de Renovación</span>
-                    <span class="stat-value">180 Días</span>
-                </div>
-                <div class="stat-icon">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="10"/>
-                        <polyline points="12 6 12 12 16 14"/>
-                    </svg>
-                </div>
-            </div>
-            
-            <!-- Stat Card 3 -->
-            <div class="glass-card stat-card stat-active">
-                <div class="stat-info">
-                    <span class="stat-title">Estado del Sistema</span>
-                    <span class="stat-value" style="color: var(--color-success);">Activo</span>
-                </div>
-                <div class="stat-icon">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-                        <polyline points="22 4 12 14.01 9 11.01"/>
-                    </svg>
-                </div>
-            </div>
+        <div class="header-actions">
+            <span class="live-pill"><span class="live-dot"></span>Actualización en vivo</span>
+            <button class="btn btn-secondary" id="refreshBtn" type="button">Actualizar</button>
+            <form th:action="@{/logout}" method="post"><button class="btn btn-ghost" type="submit">Cerrar sesión</button></form>
         </div>
+    </header>
 
-        <!-- Charts Grid -->
-        <div class="charts-grid">
-            <div class="glass-card chart-container">
-                <h3 style="margin: 0 0 1.25rem 0; font-size: 1.1rem; color: #ffffff;">Historial de Activaciones</h3>
-                <div class="chart-wrapper">
-                    <canvas id="dailyChart"></canvas>
-                </div>
+    <main>
+        <section class="hero-row">
+            <div><p class="eyebrow">Resumen ejecutivo</p><h2>Control de activaciones y salud del servicio</h2><p class="section-copy">Datos operativos consultados directamente desde PostgreSQL, sin cargar el historial completo en memoria.</p></div>
+            <div class="system-health" id="systemHealth"><span class="health-indicator loading"></span><div><strong>Comprobando servicios</strong><span id="healthDetail">Conectando con el servidor…</span></div></div>
+        </section>
+
+        <section class="metric-grid" aria-label="Indicadores principales">
+            <article class="metric-card"><span class="metric-label">Activaciones</span><strong class="metric-value skeleton-text" id="metricTotal">—</strong><span class="metric-note">Registros históricos</span></article>
+            <article class="metric-card success"><span class="metric-label">Vigentes</span><strong class="metric-value skeleton-text" id="metricActive">—</strong><span class="metric-note">Incluye próximas a renovar</span></article>
+            <article class="metric-card warning"><span class="metric-label">Vencen en 30 días</span><strong class="metric-value skeleton-text" id="metricExpiring">—</strong><span class="metric-note">Requieren seguimiento</span></article>
+            <article class="metric-card accent"><span class="metric-label">Equipos únicos</span><strong class="metric-value skeleton-text" id="metricMachines">—</strong><span class="metric-note" id="lastActivation">Última actividad: —</span></article>
+        </section>
+
+        <section class="analytics-grid">
+            <article class="panel chart-panel-wide"><div class="panel-heading"><div><p class="eyebrow">Últimos 14 días</p><h3>Tendencia de activaciones</h3></div></div><div class="chart-wrapper"><canvas id="dailyChart"></canvas></div></article>
+            <article class="panel"><div class="panel-heading"><div><p class="eyebrow">Inventario</p><h3>Distribución de software</h3></div></div><div class="chart-wrapper"><canvas id="softwareChart"></canvas></div></article>
+        </section>
+
+        <section class="panel activations-panel">
+            <div class="panel-heading activations-heading">
+                <div><p class="eyebrow">Registro remoto</p><h3>Historial de activaciones</h3><p class="panel-subtitle"><span id="resultCount">0</span> resultados coincidentes</p></div>
+                <a class="btn btn-secondary" id="exportBtn" href="/api/v1/admin/activations.csv">Exportar CSV</a>
             </div>
-            <div class="glass-card chart-container">
-                <h3 style="margin: 0 0 1.25rem 0; font-size: 1.1rem; color: #ffffff;">Distribución de Software</h3>
-                <div class="chart-wrapper">
-                    <canvas id="softwareChart"></canvas>
-                </div>
+            <div class="filter-bar">
+                <label class="search-field"><span class="sr-only">Buscar activaciones</span><input id="searchInput" type="search" placeholder="Buscar equipo, IP o software…" autocomplete="off"></label>
+                <label><span class="sr-only">Filtrar por software</span><select id="softwareFilter"><option value="">Todo el software</option></select></label>
+                <label><span class="sr-only">Filtrar por estado</span><select id="statusFilter"><option value="">Todos los estados</option><option value="active">Vigentes</option><option value="expiring">Próximas a vencer</option><option value="expired">Vencidas</option></select></label>
             </div>
-        </div>
-
-        <!-- Bottom Grid: Table & Quick Activation Helper -->
-        <div class="dashboard-grid-two-col">
-            <!-- Recent Activations -->
-            <div class="glass-card" style="margin: 0;">
-                <h2 style="margin-top: 0; font-size: 1.25rem; color: #ffffff;">Activaciones Recientes</h2>
-                <div class="table-container">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Nombre de Máquina</th>
-                                <th>Dirección IP</th>
-                                <th>Software</th>
-                                <th>Fecha de Activación</th>
-                                <th>Fecha de Expiración</th>
-                                <th>Estado</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr th:each="act : ${activations}">
-                                <td th:text="${act.machineName}" style="font-weight: 600; color: #ffffff;">Machine</td>
-                                <td th:text="${act.ipAddress}">0.0.0.0</td>
-                                <td th:text="${act.softwareName}">Windows 11</td>
-                                <td th:text="${#temporals.format(act.activationDate, 'yyyy-MM-dd HH:mm')}">Date</td>
-                                <td th:text="${#temporals.format(act.expiryDate, 'yyyy-MM-dd HH:mm')}">Date</td>
-                                <td><span class="status-badge status-active">Renovado</span></td>
-                            </tr>
-                            <tr th:if="${activations.empty}">
-                                <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 3rem; font-size: 0.95rem;">No se han registrado activaciones aún.</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+            <div class="table-container">
+                <table><thead><tr><th>Equipo</th><th>Dirección IP</th><th>Software</th><th>Activación</th><th>Expiración</th><th>Estado</th></tr></thead><tbody id="activationRows"></tbody></table>
+                <div class="empty-state" id="emptyState" hidden><strong>No encontramos activaciones</strong><span>Modifica los filtros o espera una nueva actividad.</span></div>
+                <div class="loading-row" id="loadingRow">Cargando registros…</div><div id="loadSentinel" aria-hidden="true"></div>
             </div>
+        </section>
 
-            <!-- Quick Helper Card -->
-            <div class="glass-card" style="margin: 0; display: flex; flex-direction: column;">
-                <h3 style="margin: 0 0 1rem 0; font-size: 1.15rem; display: flex; align-items: center; gap: 0.5rem; color: #ffffff;">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="2" y="4" width="20" height="16" rx="2" ry="2"/>
-                        <line x1="6" y1="20" x2="6.01" y2="20"/>
-                        <line x1="10" y1="20" x2="10.01" y2="20"/>
-                        <line x1="14" y1="20" x2="14.01" y2="20"/>
-                        <line x1="18" y1="20" x2="18.01" y2="20"/>
-                    </svg>
-                    Asistente de Activación
-                </h3>
-                <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1.25rem;">Descarga una vez el asistente: detecta la edición instalada y aplica solamente la GVLK compatible.</p>
-                
-                <div style="margin-bottom: 1.25rem;">
-                    <a class="btn" href="/activate.ps1" download="activate.ps1" style="display: block; text-align: center; text-decoration: none;">Descargar activate.ps1</a>
-                </div>
-                
-                <div style="background: rgba(0, 0, 0, 0.2); border: 1px solid rgba(255, 255, 255, 0.04); padding: 1rem; border-radius: 0.50rem; font-family: monospace; font-size: 0.8rem; line-height: 1.5; color: #a855f7; word-break: break-all; margin-bottom: 1.25rem; flex-grow: 1; min-height: 120px;" id="commandDisplay">
-                    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\activate.ps1
-                </div>
-                
-                <button id="copyBtn" class="btn" style="width: 100%; font-size: 0.85rem; padding: 0.75rem 1.2rem;">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
-                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
-                    </svg>
-                    <span>Copiar Comandos</span>
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <script th:inline="javascript">
-        /*<![CDATA[*/
-        const dailyLabels = /*[[${dailyLabels}]]*/ [];
-        const dailyData = /*[[${dailyData}]]*/ [];
-        const softwareLabels = /*[[${softwareLabels}]]*/ [];
-        const softwareData = /*[[${softwareData}]]*/ [];
-
-        // Dynamic Commands Logic
-        const commandDisplay = document.getElementById('commandDisplay');
-        const copyBtn = document.getElementById('copyBtn');
-
-        copyBtn.addEventListener('click', () => {
-            const rawText = commandDisplay.innerText;
-            navigator.clipboard.writeText(rawText).then(() => {
-                const origText = copyBtn.querySelector('span').innerText;
-                copyBtn.querySelector('span').innerText = '¡Copiado!';
-                copyBtn.style.background = 'linear-gradient(135deg, #10b981 0%, #059669 100%)';
-                setTimeout(() => {
-                    copyBtn.querySelector('span').innerText = origText;
-                    copyBtn.style.background = '';
-                }, 2000);
-            }).catch(err => {
-                console.error('Failed to copy text: ', err);
-            });
-        });
-
-        // Daily Activations Chart with Premium Gradient
-        const ctxDaily = document.getElementById('dailyChart').getContext('2d');
-        const gradientDaily = ctxDaily.createLinearGradient(0, 0, 0, 300);
-        gradientDaily.addColorStop(0, 'rgba(99, 102, 241, 0.35)');
-        gradientDaily.addColorStop(1, 'rgba(99, 102, 241, 0.0)');
-
-        new Chart(ctxDaily, {
-            type: 'line',
-            data: {
-                labels: dailyLabels,
-                datasets: [{
-                    label: 'Activaciones',
-                    data: dailyData,
-                    borderColor: '#6366f1',
-                    backgroundColor: gradientDaily,
-                    fill: true,
-                    tension: 0.4,
-                    borderWidth: 3,
-                    pointBackgroundColor: '#a855f7',
-                    pointBorderColor: '#ffffff',
-                    pointHoverBackgroundColor: '#ffffff',
-                    pointHoverBorderColor: '#a855f7',
-                    pointRadius: 4,
-                    pointHoverRadius: 6
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: { legend: { display: false } },
-                scales: {
-                    y: { 
-                        beginAtZero: true, 
-                        grid: { color: 'rgba(255,255,255,0.05)' }, 
-                        ticks: { color: '#94a3b8', font: { family: 'Plus Jakarta Sans' } } 
-                    },
-                    x: { 
-                        grid: { display: false }, 
-                        ticks: { color: '#94a3b8', font: { family: 'Plus Jakarta Sans' } } 
-                    }
-                }
-            }
-        });
-
-        // Software Distribution Chart
-        new Chart(document.getElementById('softwareChart'), {
-            type: 'doughnut',
-            data: {
-                labels: softwareLabels,
-                datasets: [{
-                    data: softwareData,
-                    backgroundColor: ['#6366f1', '#a855f7', '#ec4899', '#f59e0b'],
-                    borderWidth: 0,
-                    hoverOffset: 10
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        position: 'bottom',
-                        labels: { 
-                            color: '#94a3b8', 
-                            usePointStyle: true, 
-                            padding: 20,
-                            font: { family: 'Plus Jakarta Sans' }
-                        }
-                    }
-                },
-                cutout: '72%'
-            }
-        });
-        /*]]>*/
-    </script>
+        <section class="remote-grid">
+            <article class="panel compact-panel"><p class="eyebrow">Acceso remoto</p><h3>Información del servicio</h3><dl class="service-list"><div><dt>Host</dt><dd>kms.joss.red</dd></div><div><dt>Puerto KMS</dt><dd>1688/TCP</dd></div><div><dt>Panel seguro</dt><dd>HTTPS/443</dd></div><div><dt>Historial</dt><dd>Paginado completo</dd></div></dl></article>
+            <article class="panel compact-panel action-panel"><p class="eyebrow">Herramientas</p><h3>Asistente corporativo</h3><p>Descarga el asistente administrado para equipos con licenciamiento por volumen autorizado.</p><div class="action-row"><a class="btn" href="/activate.ps1" download="activate.ps1">Descargar asistente</a><button class="btn btn-secondary" id="copyEndpointBtn" type="button">Copiar endpoint</button></div></article>
+        </section>
+    </main>
+    <footer class="footer">KMS Corporate · Consola administrativa protegida</footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>

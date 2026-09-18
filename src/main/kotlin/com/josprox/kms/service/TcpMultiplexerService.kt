@@ -17,6 +17,8 @@ class TcpMultiplexerService {
     private val executor = Executors.newCachedThreadPool()
     private var serverSocket: ServerSocket? = null
 
+    fun isListening(): Boolean = serverSocket?.let { it.isBound && !it.isClosed } == true
+
     @Value("\${kms.public-port:80}")
     private var publicPort: Int = 80
 
@@ -39,7 +41,7 @@ class TcpMultiplexerService {
                     executor.execute { handleConnection(clientSocket) }
                 }
             } catch (e: Exception) {
-                if (!serverSocket!!.isClosed) {
+                if (serverSocket?.isClosed == false) {
                     logger.error("Multiplexer error: ${e.message}")
                 }
             }

@@ -16,6 +16,8 @@ class KmsEmulatorService(private val activationRepository: ActivationRepository)
     private val logger = LoggerFactory.getLogger(KmsEmulatorService::class.java)
     private var process: Process? = null
 
+    fun isRunning(): Boolean = process?.isAlive == true
+
     @Value("\${kms.vlmcsd.path:/usr/local/bin/vlmcsd}")
     private lateinit var vlmcsdPath: String
 

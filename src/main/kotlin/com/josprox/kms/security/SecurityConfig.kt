@@ -8,6 +8,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.core.userdetails.User
 import org.springframework.security.core.userdetails.UserDetailsService
 import org.springframework.security.core.userdetails.UsernameNotFoundException
+import org.springframework.http.HttpMethod
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.security.web.SecurityFilterChain
@@ -21,7 +22,8 @@ class SecurityConfig(private val adminUserRepository: AdminUserRepository) {
         http
             .authorizeHttpRequests { auth ->
                 auth
-                    .requestMatchers("/login", "/api/**", "/css/**", "/js/**", "/images/**").permitAll()
+                    .requestMatchers("/login", "/api/v1/status", "/css/**", "/js/**", "/images/**").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/v1/register-activation").permitAll()
                     .anyRequest().authenticated()
             }
             .formLogin { form ->
@@ -31,9 +33,11 @@ class SecurityConfig(private val adminUserRepository: AdminUserRepository) {
                     .permitAll()
             }
             .logout { logout ->
-                logout.permitAll()
+                logout.logoutSuccessUrl("/login?logout").permitAll()
             }
-            .csrf { csrf -> csrf.disable() } // For simplicity in this dev environment
+            .csrf { csrf ->
+                csrf.ignoringRequestMatchers("/api/v1/register-activation")
+            }
         
         return http.build()
     }

@@ -1,9 +1,18 @@
 server:
   port: ${WEB_PORT:8081}
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        secure: ${SESSION_COOKIE_SECURE:true}
+        same-site: lax
 kms:
   public-port: ${PORT:80}
   internal-kms-port: 1688
 spring:
+  config:
+    import: optional:file:.env[.properties]
   application:
     name: kms
   datasource:
