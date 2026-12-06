@@ -25,7 +25,9 @@ class DataInitializer(
 
     override fun run(vararg args: String) {
         val u = (environment.getProperty("ADMIN_USERNAME") ?: "admin").toString()
-        val p = (environment.getProperty("ADMIN_PASSWORD") ?: "admin123").toString()
+        val p = environment.getProperty("ADMIN_PASSWORD")
+            ?.takeIf { it.isNotBlank() }
+            ?: throw IllegalStateException("ADMIN_PASSWORD es obligatoria y no puede estar vacía")
         
         val admin = adminUserRepository.findByUsername(u)
         if (admin == null) {

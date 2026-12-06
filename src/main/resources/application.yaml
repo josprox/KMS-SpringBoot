@@ -10,27 +10,29 @@ server:
 kms:
   public-port: ${PORT:80}
   internal-kms-port: 1688
+  access:
+    password-sha256: ${KMS_ACTIVATION_PASSWORD_SHA256:}
+    authorization-minutes: ${KMS_AUTHORIZATION_MINUTES:10}
 spring:
   config:
     import: optional:file:.env[.properties]
   application:
     name: kms
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:kms}
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:kms}?useSSL=${DB_USE_SSL:false}&allowPublicKeyRetrieval=true&serverTimezone=UTC
     username: ${DB_USER}
     password: ${DB_PASSWORD}
-    driver-class-name: org.postgresql.Driver
+    driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
     hibernate:
       ddl-auto: none
     show-sql: true
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
+        dialect: org.hibernate.dialect.MySQLDialect
   flyway:
     enabled: true
     baseline-on-migrate: true
-    schemas: public
     locations: classpath:db/migration
     validate-on-migrate: true
 

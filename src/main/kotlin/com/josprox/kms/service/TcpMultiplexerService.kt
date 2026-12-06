@@ -7,12 +7,13 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 import java.io.InputStream
 import java.io.OutputStream
+import java.io.ByteArrayOutputStream
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.Executors
 
 @Service
-class TcpMultiplexerService {
+class TcpMultiplexerService(private val activationAccessService: ActivationAccessService) {
     private val logger = LoggerFactory.getLogger(TcpMultiplexerService::class.java)
     private val executor = Executors.newCachedThreadPool()
     private var serverSocket: ServerSocket? = null
@@ -71,9 +72,18 @@ class TcpMultiplexerService {
                          firstBytes.startsWith("PUT") ||
                          firstBytes.startsWith("DEL")
 
-            val targetPort = if (isHttp) webPort else kmsPort
-            
-            val targetSocket = Socket("localhost", targetPort)
+            if (isHttp) {
+                forwardHttp(clientSocket, inputStream, peekBuffer, bytesRead)
+                return
+            }
+
+            if (!activationAccessService.isAuthorized(clientSocket.inetAddress.hostAddress)) {
+                logger.warn("Rejected unauthorized KMS connection from ${clientSocket.inetAddress.hostAddress}")
+                clientSocket.close()
+                return
+            }
+
+            val targetSocket = Socket("localhost", kmsPort)
             
             // Send the peeked bytes to the target first
             targetSocket.getOutputStream().write(peekBuffer, 0, bytesRead)
@@ -86,6 +96,40 @@ class TcpMultiplexerService {
             // Quietly close on errors
             try { clientSocket.close() } catch (ex: Exception) {}
         }
+    }
+
+    private fun forwardHttp(clientSocket: Socket, input: InputStream, prefix: ByteArray, prefixLength: Int) {
+        val headerBytes = ByteArrayOutputStream()
+        headerBytes.write(prefix, 0, prefixLength)
+        var state = 0
+        while (headerBytes.size() < 65_536 && state < 4) {
+            val next = input.read()
+            if (next == -1) break
+            headerBytes.write(next)
+            state = when {
+                state == 0 && next == '\r'.code -> 1
+                state == 1 && next == '\n'.code -> 2
+                state == 2 && next == '\r'.code -> 3
+                state == 3 && next == '\n'.code -> 4
+                next == '\r'.code -> 1
+                else -> 0
+            }
+        }
+        if (state < 4) {
+            clientSocket.close()
+            return
+        }
+
+        val rawHeaders = headerBytes.toString(Charsets.ISO_8859_1)
+        val sanitized = rawHeaders.split("\r\n")
+            .filterNot { it.startsWith("X-Requiem-Client-IP:", ignoreCase = true) }
+            .filter { it.isNotEmpty() }
+            .joinToString("\r\n")
+        val forwardedHeaders = "$sanitized\r\nX-Requiem-Client-IP: ${clientSocket.inetAddress.hostAddress}\r\n\r\n"
+        val targetSocket = Socket("localhost", webPort)
+        targetSocket.getOutputStream().write(forwardedHeaders.toByteArray(Charsets.ISO_8859_1))
+        executor.execute { bridge(input, targetSocket.getOutputStream()) }
+        bridge(targetSocket.getInputStream(), clientSocket.getOutputStream())
     }
 
     private fun bridge(input: InputStream, output: OutputStream) {

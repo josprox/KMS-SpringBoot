@@ -15,6 +15,6 @@ data class AdminUser(
     @Column(nullable = false)
     val passwordHash: String = "",
 
-    @Column(nullable = false)
+    @Column(name = "user_role", nullable = false)
     val role: String = "ROLE_ADMIN"
 )

@@ -21,12 +21,12 @@ graph TD
     B -- ¿Es tráfico HTTP? --> C[Dashboard Web - Puerto 8081]
     B -- ¿Es tráfico Binario/RPC? --> D[Emulador KMS - Puerto 1688]
     D --> E[Lector de Logs]
-    E --> F[(Base de Datos PostgreSQL)]
+    E --> F[(Base de Datos MySQL)]
     F --> C
 ```
 
 1.  **Tráfico Web**: Si entras desde un navegador, el sistema detecta HTTP y te muestra el **Dashboard**.
-2.  **Tráfico de Activación**: Si Windows o Office intentan activarse, el sistema detecta tráfico KMS y lo redirige al emulador interno.
+2.  **Tráfico de Activación**: El tráfico KMS sólo se redirige al emulador si la IP fue autorizada temporalmente con la contraseña empresarial.
 3.  **Monitoreo**: Un servicio inteligente lee los logs del emulador en tiempo real y guarda cada activación exitosa en la base de datos.
 
 ---
@@ -58,6 +58,7 @@ graph LR
 
 - 🪟 **Dashboard Glassmorphism**: Visualización de datos con gráficas interactivas (Chart.js).
 - 🛡️ **Seguridad Corporativa**: Acceso protegido con Spring Security y BCrypt.
+- 🔐 **KMS con autorización previa**: reto HMAC de un solo uso, límite de intentos y apertura temporal por IP; la contraseña no viaja por la red.
 - 🔄 **Log Sniffing**: Captura automática de nombre de máquina y tipo de software.
 - 📦 **Docker Unified**: Un solo contenedor para App y Emulador.
 - 🚀 **Despliegue Rápido**: Totalmente compatible con Dokploy y entornos de nube.
@@ -77,8 +78,18 @@ El sistema utiliza el puerto **1688 (TCP)** para las activaciones externas.
 
 ### 2. Configuración en Dokploy / Docker
 1.  **Variables de Entorno**: Configura en tu panel de control:
-    - `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`
-    - `ADMIN_USERNAME`, `ADMIN_PASSWORD` (Para tu acceso al Dashboard)
+    - `DB_HOST`, `DB_PORT` (por defecto `3306`), `DB_NAME`, `DB_USER`, `DB_PASSWORD`
+    - `DB_USE_SSL` (`true` en producción si el proveedor MySQL ofrece TLS)
+    - `ADMIN_USERNAME`, `ADMIN_PASSWORD` (obligatoria, sin valor predeterminado, para acceder al Dashboard)
+    - `KMS_ACTIVATION_PASSWORD_SHA256` (SHA-256 hexadecimal de la contraseña empresarial)
+    - `KMS_AUTHORIZATION_MINUTES` (opcional, `10` por defecto; máximo `1440`)
+
+   Genera el hash sin guardar la contraseña en el repositorio:
+   ```bash
+   printf '%s' 'TU_CONTRASEÑA' | sha256sum
+   ```
+
+   La aplicación no arranca una clave por defecto: si `KMS_ACTIVATION_PASSWORD_SHA256` está vacío o no contiene exactamente 64 caracteres hexadecimales, todas las conexiones KMS quedan bloqueadas.
 2.  **Mapeo de Puertos**: Añade el siguiente mapeo:
     - `Published: 1688` -> `Target: 80` (Protocolo: TCP)
     O directamente `80:80` para tráfico HTTP.
@@ -99,7 +110,10 @@ Desde el dashboard descarga `activate.ps1` y ejecútalo una sola vez en PowerShe
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\activate.ps1
 ```
 
-El asistente detecta la edición instalada, selecciona únicamente su GVLK oficial y usa `kms.joss.red:1688`. También busca Office de 32 o 64 bits y configura sus instalaciones por volumen sin adivinar ni reinstalar una clave de otra suite. Windows Home/Core y las ediciones Evaluation se reportan como no compatibles y no se convierten a Pro.
+El asistente pide la contraseña empresarial de forma oculta, completa el reto HMAC y abre temporalmente KMS para la IP del cliente. Después detecta la edición instalada, selecciona únicamente su GVLK oficial y usa `kms.joss.red:1688`. También busca Office de 32 o 64 bits y configura sus instalaciones por volumen sin adivinar ni reinstalar una clave de otra suite. Windows Home/Core y las ediciones Evaluation se reportan como no compatibles y no se convierten a Pro.
+
+> [!NOTE]
+> El protocolo KMS estándar no incluye contraseñas. El control se aplica en la puerta TCP por IP después de autorizarse desde Requiem o `activate.ps1`. Equipos que comparten la misma IP pública también comparten esa ventana breve. Las renovaciones programadas no deben guardar la contraseña; hay que volver a autorizar cuando corresponda.
 
 > [!IMPORTANT]
 > KMS sólo activa ediciones amparadas por licenciamiento por volumen de la organización. Una GVLK pública identifica el producto, pero no sustituye la licencia por volumen ni convierte una edición Retail/OEM/Home en una edición licenciada.
@@ -137,6 +151,10 @@ Accede vía `https://tu-dominio.com` para ver:
 - `src/main/resources`: UI con Thymeleaf y CSS moderno.
 - `TcpMultiplexerService.kt`: El selector inteligente de tráfico.
 - `KmsEmulatorService.kt`: El motor de escucha y persistencia de activaciones.
+
+### Migración desde PostgreSQL
+
+La configuración y las migraciones nuevas están destinadas a MySQL 8.0+. Flyway no copia datos entre motores. Para conservar una instalación PostgreSQL existente, exporta `admin_users` y `activations`, crea una base MySQL vacía y transforma/importa los datos antes de desplegar esta versión. No reutilices en MySQL una tabla `flyway_schema_history` proveniente de PostgreSQL.
 
 ---
 Desarrollado con fines educativos y de investigación. 🛡️

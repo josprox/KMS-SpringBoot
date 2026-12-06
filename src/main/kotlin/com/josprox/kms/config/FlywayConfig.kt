@@ -14,12 +14,11 @@ class FlywayConfig(private val dataSource: DataSource) {
 
     @Bean(initMethod = "migrate")
     fun flyway(): Flyway {
-        logger.info("Manual Flyway migration starting for schema 'public'...")
+        logger.info("Manual Flyway migration starting for MySQL...")
         return Flyway.configure()
             .dataSource(dataSource)
             .baselineOnMigrate(true)
             .locations("classpath:db/migration")
-            .schemas("public")
             .load()
     }
 }

@@ -1,14 +1,46 @@
 #Requires -RunAsAdministrator
 [CmdletBinding()]
-param([string]$KmsHost = "kms.joss.red", [int]$KmsPort = 1688)
+param(
+    [string]$KmsHost = "kms.joss.red",
+    [int]$KmsPort = 1688,
+    [Security.SecureString]$ActivationPassword
+)
 
 $ErrorActionPreference = "Stop"
+
+function ConvertTo-Base64Url {
+    param([byte[]]$Bytes)
+    return [Convert]::ToBase64String($Bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+}
+
+function Request-KmsAccess {
+    if (-not $ActivationPassword) {
+        $script:ActivationPassword = Read-Host "Contraseña empresarial de activación" -AsSecureString
+    }
+    $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($ActivationPassword)
+    try {
+        $plainPassword = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
+        $sha = [Security.Cryptography.SHA256]::Create()
+        $key = $sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($plainPassword))
+        $challenge = Invoke-RestMethod -Method Get -Uri "http://${KmsHost}:${KmsPort}/api/v1/kms-access/challenge"
+        $hmac = [Security.Cryptography.HMACSHA256]::new($key)
+        $proof = ConvertTo-Base64Url $hmac.ComputeHash([Text.Encoding]::UTF8.GetBytes([string]$challenge.nonce))
+        $body = @{ nonce = [string]$challenge.nonce; proof = $proof } | ConvertTo-Json -Compress
+        Invoke-RestMethod -Method Post -ContentType "application/json" -Body $body -Uri "http://${KmsHost}:${KmsPort}/api/v1/kms-access/authorize" | Out-Null
+        Write-Host "Acceso KMS autorizado temporalmente para esta IP."
+    } finally {
+        if ($plainPassword) { $plainPassword = $null }
+        if ($bstr -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
+    }
+}
 
 function Invoke-CScript {
     param([string]$Script, [string[]]$Arguments)
     & "$env:SystemRoot\System32\cscript.exe" //Nologo $Script @Arguments
     if ($LASTEXITCODE -ne 0) { throw "cscript termino con codigo $LASTEXITCODE" }
 }
+
+Request-KmsAccess
 
 # Official Microsoft GVLKs, indexed by Windows' EditionID registry value.
 $windowsGvlks = @{
