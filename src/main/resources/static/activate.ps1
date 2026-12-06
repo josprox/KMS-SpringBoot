@@ -1,8 +1,8 @@
 #Requires -RunAsAdministrator
 [CmdletBinding()]
 param(
-    [string]$KmsHost = "kms.joss.red",
-    [int]$KmsPort = 1688,
+    [string]$KmsHost = "__KMS_HOST__",
+    [int]$KmsPort = __KMS_PORT__,
     [Security.SecureString]$ActivationApiKey
 )
 

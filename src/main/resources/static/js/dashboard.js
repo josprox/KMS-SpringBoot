@@ -73,7 +73,7 @@
     $('searchInput').addEventListener('input', () => { clearTimeout(debounce); debounce = setTimeout(resetFromFilters, 300); });
     $('softwareFilter').addEventListener('change', resetFromFilters); $('statusFilter').addEventListener('change', resetFromFilters);
     $('refreshBtn').addEventListener('click', async () => { try { await Promise.all([loadSummary(), loadSystemStatus()]); await loadActivations(true); showToast('Panel actualizado'); } catch (error) { showToast('No se pudo actualizar el panel', true); } });
-    $('copyEndpointBtn').addEventListener('click', async () => { await navigator.clipboard.writeText('kms.joss.red:1688'); showToast('Endpoint copiado'); });
+    $('copyEndpointBtn').addEventListener('click', async (event) => { await navigator.clipboard.writeText(event.currentTarget.dataset.endpoint); showToast('Endpoint copiado'); });
     new IntersectionObserver(entries => { if (entries[0].isIntersecting) loadActivations(); }, { rootMargin: '300px' }).observe($('loadSentinel'));
     Promise.all([loadSummary(), loadSystemStatus(), loadActivations()]).catch(error => { console.error(error); showToast('No se pudo iniciar el panel', true); });
 })();

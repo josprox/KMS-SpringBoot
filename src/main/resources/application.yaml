@@ -9,6 +9,7 @@ server:
         same-site: lax
 kms:
   public-port: ${PORT:80}
+  external-port: ${KMS_EXTERNAL_PORT:1688}
   internal-kms-port: 1688
   access:
     authorization-minutes: ${KMS_AUTHORIZATION_MINUTES:10}

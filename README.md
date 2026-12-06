@@ -110,10 +110,13 @@ DB_USE_SSL=false
 PORT=80
 WEB_PORT=8081
 SESSION_COOKIE_SECURE=true
+KMS_EXTERNAL_PORT=1688
 KMS_AUTHORIZATION_MINUTES=10
 ```
 
 Marca `DB_PASSWORD` como secreto bloqueado. `entrypoint.sh` sólo copia `DB_*` al `.env` interno; el resto se lee directamente del entorno del proceso.
+
+El host público no se configura ni se compila dentro de la aplicación: se obtiene dinámicamente de la petición y de los encabezados `X-Forwarded-*` que envía Coolify. El dashboard, el botón **Copiar endpoint** y cada descarga de `activate.ps1` usan el dominio con el que se abrió el panel. `KMS_EXTERNAL_PORT` sólo informa el puerto TCP público, que no puede deducirse de una petición HTTPS; su valor predeterminado es `1688`.
 
 > [!IMPORTANT]
 > **Cloudflare Warning**: el host usado para `1688/TCP` debe estar en **DNS only** (nube gris), salvo que dispongas de un proxy TCP compatible. El proxy HTTP normal de Cloudflare no transporta KMS.
@@ -130,7 +133,7 @@ Desde el dashboard descarga `activate.ps1` y ejecútalo una sola vez en PowerShe
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\activate.ps1
 ```
 
-El asistente pide la clave API de Requiem de forma oculta, completa el reto HMAC y abre temporalmente KMS para la IP del cliente. Después detecta la edición instalada, selecciona únicamente su GVLK oficial y usa `kms.joss.red:1688`. También busca Office de 32 o 64 bits y configura sus instalaciones por volumen sin adivinar ni reinstalar una clave de otra suite. Windows Home/Core y las ediciones Evaluation se reportan como no compatibles y no se convierten a Pro.
+El asistente se genera al descargarlo con el host público actual y `KMS_EXTERNAL_PORT`. Después pide la clave API de Requiem de forma oculta, completa el reto HMAC y abre temporalmente KMS para la IP del cliente. Detecta la edición instalada, selecciona únicamente su GVLK oficial y usa ese endpoint dinámico. También busca Office de 32 o 64 bits y configura sus instalaciones por volumen sin adivinar ni reinstalar una clave de otra suite. Windows Home/Core y las ediciones Evaluation se reportan como no compatibles y no se convierten a Pro.
 
 > [!NOTE]
 > El protocolo KMS estándar no incluye credenciales. El control se aplica en la puerta TCP por IP después de autorizarse desde Requiem o `activate.ps1`. Equipos que comparten la misma IP pública también comparten esa ventana breve. Las renovaciones programadas no guardan la clave API; hay que volver a autorizar cuando corresponda.

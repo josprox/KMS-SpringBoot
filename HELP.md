@@ -25,6 +25,7 @@ Sin el contenedor, Spring utiliza `8081`; el multiplexor intenta utilizar `80` y
 - Las claves API se muestran una sola vez y sólo se conserva su SHA-256.
 - Requiem demuestra posesión de la clave mediante HMAC y un `nonce`; la clave completa no viaja al servidor.
 - No agregues credenciales administrativas ni claves API a `.env`.
+- El host público se deriva de `X-Forwarded-Host`; en Coolify sólo configura `KMS_EXTERNAL_PORT` si el puerto TCP exterior no es `1688`.
 
 ## Verificación
 
@@ -32,6 +33,6 @@ Sin el contenedor, Spring utiliza `8081`; el multiplexor intenta utilizar `80` y
 .\gradlew.bat test
 ```
 
-La suite valida las migraciones MySQL, la creación única del administrador, BCrypt y la autorización HMAC con una clave API revocable.
+La suite valida las migraciones MySQL, la creación única del administrador, BCrypt, la autorización HMAC con una clave API revocable y la resolución segura del endpoint público detrás de Coolify.
 
 La arquitectura, los puertos y el despliegue en Coolify se documentan en [README.md](README.md).

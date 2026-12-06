@@ -60,8 +60,8 @@
         </section>
 
         <section class="remote-grid">
-            <article class="panel compact-panel"><p class="eyebrow">Acceso remoto</p><h3>Información del servicio</h3><dl class="service-list"><div><dt>Host</dt><dd>kms.joss.red</dd></div><div><dt>Puerto KMS</dt><dd>1688/TCP</dd></div><div><dt>Panel seguro</dt><dd>HTTPS/443</dd></div><div><dt>Historial</dt><dd>Paginado completo</dd></div></dl></article>
-            <article class="panel compact-panel action-panel"><p class="eyebrow">Herramientas</p><h3>Asistente corporativo</h3><p>Descarga el asistente administrado para equipos con licenciamiento por volumen autorizado.</p><div class="action-row"><a class="btn" href="/activate.ps1" download="activate.ps1">Descargar asistente</a><button class="btn btn-secondary" id="copyEndpointBtn" type="button">Copiar endpoint</button></div></article>
+            <article class="panel compact-panel"><p class="eyebrow">Acceso remoto</p><h3>Información del servicio</h3><dl class="service-list"><div><dt>Host</dt><dd th:text="${publicHost}">servidor.empresa.com</dd></div><div><dt>Puerto KMS</dt><dd><span th:text="${kmsPort}">1688</span>/TCP</dd></div><div><dt>Panel seguro</dt><dd th:text="${panelUrl}">https://servidor.empresa.com</dd></div><div><dt>Historial</dt><dd>Paginado completo</dd></div></dl></article>
+            <article class="panel compact-panel action-panel"><p class="eyebrow">Herramientas</p><h3>Asistente corporativo</h3><p>Descarga el asistente administrado para equipos con licenciamiento por volumen autorizado.</p><div class="action-row"><a class="btn" th:href="@{/activate.ps1}" download="activate.ps1">Descargar asistente</a><button class="btn btn-secondary" id="copyEndpointBtn" type="button" th:attr="data-endpoint=${kmsAddress}">Copiar endpoint</button></div></article>
         </section>
     </main>
     <footer class="footer">KMS Corporate · Consola administrativa protegida</footer>
