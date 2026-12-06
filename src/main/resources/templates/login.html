@@ -23,6 +23,7 @@
         </div>
         
         <form th:action="@{/login}" method="post">
+            <div class="alert success" th:if="${message}" th:text="${message}"></div>
             <div th:if="${param.error}" style="color: var(--color-error); background: var(--color-error-bg); border: 1px solid rgba(244, 63, 94, 0.2); padding: 0.85rem; border-radius: 0.75rem; margin-bottom: 1.5rem; font-size: 0.875rem; text-align: center; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>

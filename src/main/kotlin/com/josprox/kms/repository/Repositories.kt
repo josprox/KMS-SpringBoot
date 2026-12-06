@@ -1,6 +1,8 @@
 package com.josprox.kms.repository
 
 import com.josprox.kms.model.Activation
+import com.josprox.kms.model.ApiCredential
+import com.josprox.kms.model.AdminUser
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor
 import org.springframework.data.jpa.repository.Query
@@ -36,5 +38,13 @@ interface SoftwareCountProjection {
 
 @Repository
 interface AdminUserRepository : org.springframework.data.jpa.repository.JpaRepository<com.josprox.kms.model.AdminUser, Long> {
-    fun findByUsername(username: String): com.josprox.kms.model.AdminUser?
+    fun findByUsername(username: String): AdminUser?
+    fun existsByUsername(username: String): Boolean
+    fun countByRoleAndEnabledTrue(role: String): Long
+}
+
+@Repository
+interface ApiCredentialRepository : JpaRepository<ApiCredential, Long> {
+    fun findByTokenId(tokenId: String): ApiCredential?
+    fun findAllByOrderByCreatedAtDesc(): List<ApiCredential>
 }

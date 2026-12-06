@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Usuarios y claves API · KMS Corporate</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="dashboard-body">
+<div class="app-shell">
+    <header class="topbar">
+        <div class="brand-block"><div class="brand-mark">K</div><div><p class="eyebrow">Administración</p><h1>Usuarios y claves API</h1></div></div>
+        <div class="header-actions"><a class="btn btn-secondary" th:href="@{/dashboard}">Volver al panel</a><form th:action="@{/logout}" method="post"><button class="btn btn-ghost">Cerrar sesión</button></form></div>
+    </header>
+    <main>
+        <section class="hero-row"><div><p class="eyebrow">Control de acceso</p><h2>Identidades corporativas</h2><p class="section-copy">Crea usuarios, asigna administradores y emite claves API revocables para Requiem.</p></div></section>
+        <div class="alert success" th:if="${message}" th:text="${message}"></div>
+        <div class="alert error" th:if="${error}" th:text="${error}"></div>
+        <section class="api-key-reveal" th:if="${issuedApiKey}">
+            <strong>Clave API — se muestra una sola vez</strong>
+            <code th:text="${issuedApiKey}"></code>
+            <p>Cópiala ahora y guárdala en un gestor de secretos. El servidor conserva únicamente su hash.</p>
+        </section>
+        <section class="account-grid">
+            <article class="panel">
+                <p class="eyebrow">Nueva identidad</p><h3>Crear usuario corporativo</h3>
+                <form class="account-form" th:action="@{/admin/users}" method="post">
+                    <label>Nombre completo</label><input name="displayName" required maxlength="120">
+                    <label>Usuario</label><input name="username" required minlength="3" maxlength="80" autocomplete="off">
+                    <label>Contraseña temporal</label><input name="password" type="password" required minlength="12" autocomplete="new-password">
+                    <label>Confirmar contraseña</label><input name="passwordConfirmation" type="password" required minlength="12" autocomplete="new-password">
+                    <label class="check-row"><input name="administrator" type="checkbox" value="true"> Conceder permisos de administrador</label>
+                    <button type="submit">Crear usuario</button>
+                </form>
+            </article>
+            <article class="panel account-list-panel">
+                <p class="eyebrow">Directorio</p><h3>Usuarios registrados</h3>
+                <div class="account-list">
+                    <div class="account-row" th:each="user : ${users}">
+                        <div><strong th:text="${user.displayName}">Nombre</strong><span th:text="${user.username + ' · ' + (user.role == 'ROLE_ADMIN' ? 'Administrador' : 'Usuario')}"></span></div>
+                        <span class="status-chip" th:classappend="${user.enabled ? ' enabled' : ' disabled'}" th:text="${user.enabled ? 'Activo' : 'Deshabilitado'}"></span>
+                        <form th:action="@{/admin/users/{id}/toggle(id=${user.id})}" method="post"><button class="btn btn-ghost" th:text="${user.enabled ? 'Deshabilitar' : 'Habilitar'}"></button></form>
+                        <form class="key-form" th:action="@{/admin/users/{id}/api-keys(id=${user.id})}" method="post"><input name="label" value="Requiem" maxlength="120"><button class="btn btn-secondary">Crear API</button></form>
+                    </div>
+                </div>
+            </article>
+        </section>
+        <section class="panel api-table-panel">
+            <p class="eyebrow">Credenciales</p><h3>Claves API emitidas</h3>
+            <div class="table-container"><table><thead><tr><th>ID</th><th>Usuario</th><th>Etiqueta</th><th>Creada</th><th>Último uso</th><th>Estado</th><th></th></tr></thead><tbody>
+            <tr th:each="key : ${credentials}"><td><code th:text="${key.tokenId}"></code></td><td th:text="${key.user.username}"></td><td th:text="${key.label}"></td><td th:text="${key.createdAt}"></td><td th:text="${key.lastUsedAt == null ? 'Nunca' : key.lastUsedAt}"></td><td th:text="${key.enabled ? 'Activa' : 'Revocada'}"></td><td><form th:action="@{/admin/api-keys/{id}/toggle(id=${key.id})}" method="post"><button class="btn btn-ghost" th:text="${key.enabled ? 'Revocar' : 'Reactivar'}"></button></form></td></tr>
+            </tbody></table></div>
+        </section>
+    </main>
+</div>
+</body>
+</html>

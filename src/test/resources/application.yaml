@@ -4,11 +4,9 @@ server:
     session:
       cookie:
         secure: false
-ADMIN_PASSWORD: test-admin-password
 kms:
   public-port: 0
   access:
-    password-sha256: c638833f69bbfb3c267afa0a74434812436b8f08a81fd263c6be6871de4f1265
     authorization-minutes: 10
 spring:
   datasource:

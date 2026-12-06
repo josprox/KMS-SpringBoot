@@ -11,7 +11,6 @@ kms:
   public-port: ${PORT:80}
   internal-kms-port: 1688
   access:
-    password-sha256: ${KMS_ACTIVATION_PASSWORD_SHA256:}
     authorization-minutes: ${KMS_AUTHORIZATION_MINUTES:10}
 spring:
   config:
@@ -19,7 +18,7 @@ spring:
   application:
     name: kms
   datasource:
-    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:kms}?useSSL=${DB_USE_SSL:false}&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    url: "jdbc:mysql://${DB_HOST:localhost:3306}/${DB_NAME:kms}?useSSL=${DB_USE_SSL:false}&allowPublicKeyRetrieval=true&serverTimezone=UTC"
     username: ${DB_USER}
     password: ${DB_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver

@@ -4,13 +4,13 @@ import org.springframework.stereotype.Controller
 import org.springframework.web.bind.annotation.GetMapping
 
 @Controller
-class DashboardController {
+class DashboardController(private val accounts: com.josprox.kms.service.AccountService) {
 
     @GetMapping("/")
-    fun index() = "redirect:/dashboard"
+    fun index() = if (accounts.requiresInitialSetup()) "redirect:/setup" else "redirect:/dashboard"
 
     @GetMapping("/login")
-    fun login() = "login"
+    fun login() = if (accounts.requiresInitialSetup()) "redirect:/setup" else "login"
 
     @GetMapping("/dashboard")
     fun dashboard() = "dashboard"

@@ -17,7 +17,7 @@ A diferencia de otros servidores KMS, este sistema utiliza un **TCP Multiplexer*
 
 ```mermaid
 graph TD
-    A[Cliente: Puerto 80] --> B{Multiplexor Inteligente}
+    A[Coolify HTTPS o cliente TCP] --> B[Multiplexor: contenedor 80]
     B -- ¿Es tráfico HTTP? --> C[Dashboard Web - Puerto 8081]
     B -- ¿Es tráfico Binario/RPC? --> D[Emulador KMS - Puerto 1688]
     D --> E[Lector de Logs]
@@ -26,7 +26,7 @@ graph TD
 ```
 
 1.  **Tráfico Web**: Si entras desde un navegador, el sistema detecta HTTP y te muestra el **Dashboard**.
-2.  **Tráfico de Activación**: El tráfico KMS sólo se redirige al emulador si la IP fue autorizada temporalmente con la contraseña empresarial.
+2.  **Tráfico de Activación**: El tráfico KMS sólo se redirige al emulador si la IP fue autorizada temporalmente con una clave API activa de un usuario corporativo.
 3.  **Monitoreo**: Un servicio inteligente lee los logs del emulador en tiempo real y guarda cada activación exitosa en la base de datos.
 
 ---
@@ -37,9 +37,8 @@ Para que el sistema sea accesible desde el exterior, la red debe estar configura
 
 ```mermaid
 graph LR
-    User((Usuario)) -- Puerto 443 --> CF{Cloudflare Proxy}
-    CF -- HTTP --> Dokploy[Dokploy Proxy]
-    Dokploy --> App[KMS App: 80]
+    User((Usuario)) -- Puerto 443 --> Coolify[Proxy HTTPS de Coolify]
+    Coolify --> App[KMS App: 80]
     
     PC((Windows Client)) -- Puerto 1688 --> Oracle[Oracle Cloud Firewall]
     Oracle -- TCP --> App
@@ -58,45 +57,66 @@ graph LR
 
 - 🪟 **Dashboard Glassmorphism**: Visualización de datos con gráficas interactivas (Chart.js).
 - 🛡️ **Seguridad Corporativa**: Acceso protegido con Spring Security y BCrypt.
-- 🔐 **KMS con autorización previa**: reto HMAC de un solo uso, límite de intentos y apertura temporal por IP; la contraseña no viaja por la red.
+- 🔐 **KMS con autorización previa**: claves API individuales y revocables, reto HMAC de un solo uso, límite de intentos y apertura temporal por IP; la clave no viaja por la red.
 - 🔄 **Log Sniffing**: Captura automática de nombre de máquina y tipo de software.
 - 📦 **Docker Unified**: Un solo contenedor para App y Emulador.
-- 🚀 **Despliegue Rápido**: Totalmente compatible con Dokploy y entornos de nube.
+- 🚀 **Despliegue Rápido**: Dockerfile listo para Coolify y otros entornos de contenedores.
 
 ---
 
 ## 🛠️ Guía de Setup (Paso a Paso)
 
-### 1. Preparación de la Nube (Oracle Cloud / VPS)
-El sistema utiliza el puerto **1688 (TCP)** para las activaciones externas.
-- **Firewall de la Nube**: Abre el puerto `1688` en las reglas de entrada (Ingress Rules) de tu red virtual.
-- **Firewall del Sistema**: Ejecuta estos comandos vía SSH:
+### 1. Preparación de red
+
+Abre `80/TCP` y `443/TCP` para el proxy HTTPS de Coolify, y `1688/TCP` para Requiem/KMS. Mantén MySQL `3306` y los puertos internos `8081` y `1688` sin publicar. Si utilizas UFW:
+
   ```bash
-  sudo iptables -I INPUT -p tcp --dport 1688 -j ACCEPT
-  sudo netfilter-persistent save
+  sudo ufw allow 80/tcp
+  sudo ufw allow 443/tcp
+  sudo ufw allow 1688/tcp
   ```
 
-### 2. Configuración en Dokploy / Docker
-1.  **Variables de Entorno**: Configura en tu panel de control:
-    - `DB_HOST`, `DB_PORT` (por defecto `3306`), `DB_NAME`, `DB_USER`, `DB_PASSWORD`
-    - `DB_USE_SSL` (`true` en producción si el proveedor MySQL ofrece TLS)
-    - `ADMIN_USERNAME`, `ADMIN_PASSWORD` (obligatoria, sin valor predeterminado, para acceder al Dashboard)
-    - `KMS_ACTIVATION_PASSWORD_SHA256` (SHA-256 hexadecimal de la contraseña empresarial)
-    - `KMS_AUTHORIZATION_MINUTES` (opcional, `10` por defecto; máximo `1440`)
+### 2. MySQL en Coolify
 
-   Genera el hash sin guardar la contraseña en el repositorio:
-   ```bash
-   printf '%s' 'TU_CONTRASEÑA' | sha256sum
-   ```
+1. Crea un recurso MySQL en el mismo proyecto, entorno y destino de red que la aplicación.
+2. Define la base `kms` y un usuario de aplicación.
+3. Mantén la base privada y copia su URL interna.
+4. Separa la conexión en `DB_HOST=host:3306`, `DB_NAME`, `DB_USER` y `DB_PASSWORD`.
 
-   La aplicación no arranca una clave por defecto: si `KMS_ACTIVATION_PASSWORD_SHA256` está vacío o no contiene exactamente 64 caracteres hexadecimales, todas las conexiones KMS quedan bloqueadas.
-2.  **Mapeo de Puertos**: Añade el siguiente mapeo:
-    - `Published: 1688` -> `Target: 80` (Protocolo: TCP)
-    O directamente `80:80` para tráfico HTTP.
-3.  **Dominio**: Configura tu dominio apuntando al puerto `8081` interno (HTTP).
+Para desarrollo local copia [`.env.example`](.env.example) como `.env`. El archivo contiene exclusivamente variables `DB_*`; los usuarios, contraseñas del panel y claves API se almacenan en MySQL.
+
+### 3. Aplicación en Coolify
+
+Usa el método de compilación **Dockerfile** y configura:
+
+```text
+Ports Exposes: 80
+Port Mappings: 1688:80
+Domain: https://kms.tudominio.com
+Internal domain port: 80
+Health check: GET /api/v1/status en el puerto 80
+```
+
+El puerto `80` del contenedor es el multiplexor. Spring escucha únicamente dentro del contenedor en `8081` y `vlmcsd` en `1688`; no publiques esos dos puertos internos.
+
+Variables de ejecución recomendadas en Coolify:
+
+```env
+DB_HOST=mysql-internal:3306
+DB_NAME=kms
+DB_USER=kms
+DB_PASSWORD=una_contrasena_larga
+DB_USE_SSL=false
+PORT=80
+WEB_PORT=8081
+SESSION_COOKIE_SECURE=true
+KMS_AUTHORIZATION_MINUTES=10
+```
+
+Marca `DB_PASSWORD` como secreto bloqueado. `entrypoint.sh` sólo copia `DB_*` al `.env` interno; el resto se lee directamente del entorno del proceso.
 
 > [!IMPORTANT]
-> **Cloudflare Warning**: Si usas Cloudflare, el registro DNS **DEBE ESTAR EN MODO DNS ONLY** (Nube Gris). El proxy de Cloudflare no es compatible con el protocolo KMS.
+> **Cloudflare Warning**: el host usado para `1688/TCP` debe estar en **DNS only** (nube gris), salvo que dispongas de un proxy TCP compatible. El proxy HTTP normal de Cloudflare no transporta KMS.
 
 ---
 
@@ -110,10 +130,10 @@ Desde el dashboard descarga `activate.ps1` y ejecútalo una sola vez en PowerShe
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\activate.ps1
 ```
 
-El asistente pide la contraseña empresarial de forma oculta, completa el reto HMAC y abre temporalmente KMS para la IP del cliente. Después detecta la edición instalada, selecciona únicamente su GVLK oficial y usa `kms.joss.red:1688`. También busca Office de 32 o 64 bits y configura sus instalaciones por volumen sin adivinar ni reinstalar una clave de otra suite. Windows Home/Core y las ediciones Evaluation se reportan como no compatibles y no se convierten a Pro.
+El asistente pide la clave API de Requiem de forma oculta, completa el reto HMAC y abre temporalmente KMS para la IP del cliente. Después detecta la edición instalada, selecciona únicamente su GVLK oficial y usa `kms.joss.red:1688`. También busca Office de 32 o 64 bits y configura sus instalaciones por volumen sin adivinar ni reinstalar una clave de otra suite. Windows Home/Core y las ediciones Evaluation se reportan como no compatibles y no se convierten a Pro.
 
 > [!NOTE]
-> El protocolo KMS estándar no incluye contraseñas. El control se aplica en la puerta TCP por IP después de autorizarse desde Requiem o `activate.ps1`. Equipos que comparten la misma IP pública también comparten esa ventana breve. Las renovaciones programadas no deben guardar la contraseña; hay que volver a autorizar cuando corresponda.
+> El protocolo KMS estándar no incluye credenciales. El control se aplica en la puerta TCP por IP después de autorizarse desde Requiem o `activate.ps1`. Equipos que comparten la misma IP pública también comparten esa ventana breve. Las renovaciones programadas no guardan la clave API; hay que volver a autorizar cuando corresponda.
 
 > [!IMPORTANT]
 > KMS sólo activa ediciones amparadas por licenciamiento por volumen de la organización. Una GVLK pública identifica el producto, pero no sustituye la licencia por volumen ni convierte una edición Retail/OEM/Home en una edición licenciada.
@@ -137,6 +157,8 @@ cscript ospp.vbs /act
 
 ## 📊 Dashboard Administrativo
 
+En el primer inicio, si no existe un administrador activo, el sistema redirige a `/setup` para crear el administrador propietario. La contraseña debe tener al menos 12 caracteres y se almacena con BCrypt (factor 12). Después, el administrador puede abrir **Usuarios y API** para dar de alta empleados, conceder el rol administrador y emitir o revocar claves API vinculadas a cada cuenta. La clave completa se muestra una sola vez; MySQL conserva únicamente su hash SHA-256.
+
 Accede vía `https://tu-dominio.com` para ver:
 - **Estadísticas Globales**: Total de activaciones y estado del sistema.
 - **Gráfica de Historial**: Tendencia de activaciones por día.
@@ -151,6 +173,7 @@ Accede vía `https://tu-dominio.com` para ver:
 - `src/main/resources`: UI con Thymeleaf y CSS moderno.
 - `TcpMultiplexerService.kt`: El selector inteligente de tráfico.
 - `KmsEmulatorService.kt`: El motor de escucha y persistencia de activaciones.
+- `.env.example`: Plantilla local que contiene únicamente la conexión MySQL.
 
 ### Migración desde PostgreSQL
 

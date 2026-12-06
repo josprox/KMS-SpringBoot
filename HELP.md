@@ -1,27 +1,37 @@
-# Getting Started
+# Guía de desarrollo
 
-### Reference Documentation
+## Requisitos
 
-For further reference, please consider the following sections:
+- Java 21.
+- MySQL 8.0 o superior.
+- Docker para ejecutar la imagen completa con `vlmcsd`.
 
-* [Official Gradle documentation](https://docs.gradle.org)
-* [Spring Boot Gradle Plugin Reference Guide](https://docs.spring.io/spring-boot/4.0.6/gradle-plugin)
-* [Create an OCI image](https://docs.spring.io/spring-boot/4.0.6/gradle-plugin/packaging-oci-image.html)
-* [Thymeleaf](https://docs.spring.io/spring-boot/4.0.6/reference/web/servlet.html#web.servlet.spring-mvc.template-engines)
-* [Spring Web](https://docs.spring.io/spring-boot/4.0.6/reference/web/servlet.html)
+## Ejecución local
 
-### Guides
+1. Copia `.env.example` como `.env` y configura únicamente las variables `DB_*`.
+2. Crea una base MySQL vacía; Flyway aplica `V1` y `V2` automáticamente.
+3. Ejecuta:
 
-The following guides illustrate how to use some features concretely:
+```powershell
+.\gradlew.bat bootRun
+```
 
-* [Handling Form Submission](https://spring.io/guides/gs/handling-form-submission/)
-* [Building a RESTful Web Service](https://spring.io/guides/gs/rest-service/)
-* [Serving Web Content with Spring MVC](https://spring.io/guides/gs/serving-web-content/)
-* [Building REST services with Spring](https://spring.io/guides/tutorials/rest/)
+Sin el contenedor, Spring utiliza `8081`; el multiplexor intenta utilizar `80` y el emulador sólo se inicia cuando encuentra el binario configurado por `KMS_VLMCSD_PATH`.
 
-### Additional Links
+## Primer acceso y seguridad
 
-These additional references should also help you:
+- Abre `/setup` cuando no exista un administrador activo.
+- Las contraseñas se almacenan con BCrypt, factor 12.
+- Las claves API se muestran una sola vez y sólo se conserva su SHA-256.
+- Requiem demuestra posesión de la clave mediante HMAC y un `nonce`; la clave completa no viaja al servidor.
+- No agregues credenciales administrativas ni claves API a `.env`.
 
-* [Gradle Build Scans – insights for your project's build](https://scans.gradle.com#gradle)
+## Verificación
 
+```powershell
+.\gradlew.bat test
+```
+
+La suite valida las migraciones MySQL, la creación única del administrador, BCrypt y la autorización HMAC con una clave API revocable.
+
+La arquitectura, los puertos y el despliegue en Coolify se documentan en [README.md](README.md).

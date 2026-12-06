@@ -3,7 +3,7 @@
 param(
     [string]$KmsHost = "kms.joss.red",
     [int]$KmsPort = 1688,
-    [Security.SecureString]$ActivationPassword
+    [Security.SecureString]$ActivationApiKey
 )
 
 $ErrorActionPreference = "Stop"
@@ -14,22 +14,26 @@ function ConvertTo-Base64Url {
 }
 
 function Request-KmsAccess {
-    if (-not $ActivationPassword) {
-        $script:ActivationPassword = Read-Host "Contraseña empresarial de activación" -AsSecureString
+    if (-not $ActivationApiKey) {
+        $script:ActivationApiKey = Read-Host "Clave API de Requiem" -AsSecureString
     }
-    $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($ActivationPassword)
+    $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($ActivationApiKey)
     try {
-        $plainPassword = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
+        $plainApiKey = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
+        if ($plainApiKey -notmatch '^rq_([a-f0-9]{24})_(.+)$') {
+            throw "La clave API no tiene un formato válido."
+        }
+        $tokenId = $Matches[1]
         $sha = [Security.Cryptography.SHA256]::Create()
-        $key = $sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($plainPassword))
+        $key = $sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($plainApiKey))
         $challenge = Invoke-RestMethod -Method Get -Uri "http://${KmsHost}:${KmsPort}/api/v1/kms-access/challenge"
         $hmac = [Security.Cryptography.HMACSHA256]::new($key)
         $proof = ConvertTo-Base64Url $hmac.ComputeHash([Text.Encoding]::UTF8.GetBytes([string]$challenge.nonce))
-        $body = @{ nonce = [string]$challenge.nonce; proof = $proof } | ConvertTo-Json -Compress
+        $body = @{ tokenId = $tokenId; nonce = [string]$challenge.nonce; proof = $proof } | ConvertTo-Json -Compress
         Invoke-RestMethod -Method Post -ContentType "application/json" -Body $body -Uri "http://${KmsHost}:${KmsPort}/api/v1/kms-access/authorize" | Out-Null
         Write-Host "Acceso KMS autorizado temporalmente para esta IP."
     } finally {
-        if ($plainPassword) { $plainPassword = $null }
+        if ($plainApiKey) { $plainApiKey = $null }
         if ($bstr -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
     }
 }

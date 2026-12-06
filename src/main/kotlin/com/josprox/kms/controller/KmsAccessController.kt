@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import java.time.Instant
 
-data class KmsAuthorizationRequest(val nonce: String = "", val proof: String = "")
+data class KmsAuthorizationRequest(val tokenId: String = "", val nonce: String = "", val proof: String = "")
 data class KmsAuthorizationResponse(val authorized: Boolean, val expiresAt: Instant)
 
 @RestController
@@ -30,7 +30,7 @@ class KmsAccessController(private val activationAccessService: ActivationAccessS
         @RequestBody body: KmsAuthorizationRequest
     ) = KmsAuthorizationResponse(
         authorized = true,
-        expiresAt = activationAccessService.authorize(clientIp(request), body.nonce, body.proof)
+        expiresAt = activationAccessService.authorize(clientIp(request), body.tokenId, body.nonce, body.proof)
     )
 
     @ExceptionHandler(AccessDeniedException::class)

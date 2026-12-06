@@ -21,7 +21,8 @@ class SecurityConfig(private val adminUserRepository: AdminUserRepository) {
         http
             .authorizeHttpRequests { auth ->
                 auth
-                    .requestMatchers("/login", "/api/v1/status", "/api/v1/kms-access/**", "/css/**", "/js/**", "/images/**").permitAll()
+                    .requestMatchers("/setup", "/login", "/api/v1/status", "/api/v1/kms-access/**", "/css/**", "/js/**", "/images/**").permitAll()
+                    .requestMatchers("/admin/**").hasRole("ADMIN")
                     .anyRequest().authenticated()
             }
             .formLogin { form ->
@@ -41,18 +42,18 @@ class SecurityConfig(private val adminUserRepository: AdminUserRepository) {
     }
 
     @Bean
-    fun passwordEncoder(): PasswordEncoder = BCryptPasswordEncoder()
+    fun passwordEncoder(): PasswordEncoder = BCryptPasswordEncoder(12)
 
     @Bean
     fun userDetailsService(): UserDetailsService {
         return UserDetailsService { username ->
             val adminUser = adminUserRepository.findByUsername(username)
-            println("Login attempt for user: $username - Found in DB: ${adminUser != null}")
             adminUser ?: throw UsernameNotFoundException("User not found")
             
             User.withUsername(adminUser.username)
                 .password(adminUser.passwordHash)
-                .roles("ADMIN")
+                .roles(adminUser.role.removePrefix("ROLE_"))
+                .disabled(!adminUser.enabled)
                 .build()
         }
     }

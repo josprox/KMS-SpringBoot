@@ -2,9 +2,12 @@ package com.josprox.kms
 
 import com.josprox.kms.model.Activation
 import com.josprox.kms.repository.ActivationRepository
+import com.josprox.kms.repository.AdminUserRepository
+import com.josprox.kms.repository.ApiCredentialRepository
 import com.josprox.kms.service.DashboardService
 import com.josprox.kms.service.ActivationAccessService
 import com.josprox.kms.service.AccessDeniedException
+import com.josprox.kms.service.AccountService
 import org.flywaydb.core.Flyway
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
@@ -21,11 +24,16 @@ import java.security.MessageDigest
 class KmsApplicationTests @Autowired constructor(
     private val activationRepository: ActivationRepository,
     private val dashboardService: DashboardService,
-    private val activationAccessService: ActivationAccessService
+    private val activationAccessService: ActivationAccessService,
+    private val accountService: AccountService,
+    private val adminUserRepository: AdminUserRepository,
+    private val apiCredentialRepository: ApiCredentialRepository
 ) {
     @BeforeEach
-    fun cleanActivations() {
+    fun cleanDatabase() {
         activationRepository.deleteAll()
+        apiCredentialRepository.deleteAll()
+        adminUserRepository.deleteAll()
     }
 
     @Test
@@ -40,26 +48,51 @@ class KmsApplicationTests @Autowired constructor(
             .load()
             .migrate()
 
-        assertThat(result.migrationsExecuted).isEqualTo(1)
+        assertThat(result.migrationsExecuted).isEqualTo(2)
     }
 
     @Test
-    fun `KMS access requires a valid one-time password proof`() {
+    fun `initial administrator uses bcrypt and can only be created once`() {
+        val admin = accountService.createInitialAdmin(
+            "Administración",
+            "admin",
+            "SecurePassword!42",
+            "SecurePassword!42"
+        )
+
+        assertThat(admin.passwordHash).startsWith("\$2")
+        assertThat(admin.passwordHash).doesNotContain("SecurePassword!42")
+        assertThat(admin.role).isEqualTo("ROLE_ADMIN")
+        org.junit.jupiter.api.assertThrows<IllegalStateException> {
+            accountService.createInitialAdmin("Otro", "other", "SecurePassword!43", "SecurePassword!43")
+        }
+    }
+
+    @Test
+    fun `KMS access requires a valid one-time API key proof`() {
+        val admin = accountService.createInitialAdmin(
+            "Administración",
+            "admin",
+            "SecurePassword!42",
+            "SecurePassword!42"
+        )
+        val issued = accountService.issueApiKey(admin.id!!, "Prueba Requiem")
         val clientIp = "198.51.100.25"
         val nonce = activationAccessService.createChallenge(clientIp)
         val key = MessageDigest.getInstance("SHA-256")
-            .digest("test-password".toByteArray())
+            .digest(issued.plainText.toByteArray())
         val mac = Mac.getInstance("HmacSHA256").apply {
             init(SecretKeySpec(key, "HmacSHA256"))
         }
         val proof = Base64.getUrlEncoder().withoutPadding()
             .encodeToString(mac.doFinal(nonce.toByteArray()))
 
-        activationAccessService.authorize(clientIp, nonce, proof)
+        activationAccessService.authorize(clientIp, issued.credential.tokenId, nonce, proof)
 
         assertThat(activationAccessService.isAuthorized(clientIp)).isTrue()
+        assertThat(issued.credential.tokenHash).doesNotContain(issued.plainText)
         org.junit.jupiter.api.assertThrows<AccessDeniedException> {
-            activationAccessService.authorize(clientIp, nonce, proof)
+            activationAccessService.authorize(clientIp, issued.credential.tokenId, nonce, proof)
         }
     }
 

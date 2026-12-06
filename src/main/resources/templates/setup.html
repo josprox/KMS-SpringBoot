@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configuración inicial · KMS Corporate</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<main class="glass-card account-card">
+    <p class="eyebrow">Primer inicio</p>
+    <h1>Crear administrador</h1>
+    <p class="section-copy account-copy">No existe ninguna cuenta. Crea el administrador propietario para proteger el panel y gestionar a tu empresa.</p>
+    <div class="alert error" th:if="${error}" th:text="${error}"></div>
+    <form th:action="@{/setup}" method="post">
+        <label for="displayName">Nombre completo</label>
+        <input id="displayName" name="displayName" required maxlength="120" autocomplete="name">
+        <label for="username">Usuario</label>
+        <input id="username" name="username" required minlength="3" maxlength="80" autocomplete="username">
+        <label for="password">Contraseña</label>
+        <input id="password" name="password" type="password" required minlength="12" autocomplete="new-password">
+        <label for="passwordConfirmation">Confirmar contraseña</label>
+        <input id="passwordConfirmation" name="passwordConfirmation" type="password" required minlength="12" autocomplete="new-password">
+        <p class="form-help">Mínimo 12 caracteres, con mayúscula, minúscula, número y símbolo.</p>
+        <button type="submit">Crear administrador</button>
+    </form>
+</main>
+</body>
+</html>
