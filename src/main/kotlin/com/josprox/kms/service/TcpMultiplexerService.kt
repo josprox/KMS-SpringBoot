@@ -12,6 +12,21 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.Executors
 
+internal fun forwardedHttpHeaders(rawHeaders: String, clientIp: String): String {
+    val sanitized = rawHeaders.split("\r\n")
+        .filterNot {
+            it.startsWith("X-Requiem-Client-IP:", ignoreCase = true) ||
+                it.startsWith("Connection:", ignoreCase = true) ||
+                it.startsWith("Proxy-Connection:", ignoreCase = true)
+        }
+        .filter { it.isNotEmpty() }
+        .joinToString("\r\n")
+
+    // El multiplexor inspecciona e inyecta la IP por conexión. Cerrar la
+    // respuesta evita que una segunda petición keep-alive eluda esta etapa.
+    return "$sanitized\r\nX-Requiem-Client-IP: $clientIp\r\nConnection: close\r\n\r\n"
+}
+
 @Service
 class TcpMultiplexerService(private val activationAccessService: ActivationAccessService) {
     private val logger = LoggerFactory.getLogger(TcpMultiplexerService::class.java)
@@ -121,11 +136,7 @@ class TcpMultiplexerService(private val activationAccessService: ActivationAcces
         }
 
         val rawHeaders = headerBytes.toString(Charsets.ISO_8859_1)
-        val sanitized = rawHeaders.split("\r\n")
-            .filterNot { it.startsWith("X-Requiem-Client-IP:", ignoreCase = true) }
-            .filter { it.isNotEmpty() }
-            .joinToString("\r\n")
-        val forwardedHeaders = "$sanitized\r\nX-Requiem-Client-IP: ${clientSocket.inetAddress.hostAddress}\r\n\r\n"
+        val forwardedHeaders = forwardedHttpHeaders(rawHeaders, clientSocket.inetAddress.hostAddress)
         val targetSocket = Socket("localhost", webPort)
         targetSocket.getOutputStream().write(forwardedHeaders.toByteArray(Charsets.ISO_8859_1))
         executor.execute { bridge(input, targetSocket.getOutputStream()) }

@@ -29,6 +29,8 @@ graph TD
 2.  **Tráfico de Activación**: El tráfico KMS sólo se redirige al emulador si la IP fue autorizada temporalmente con una clave API activa de un usuario corporativo.
 3.  **Monitoreo**: Un servicio inteligente lee los logs del emulador en tiempo real y guarda cada activación exitosa en la base de datos.
 
+El multiplexor cierra cada respuesta HTTP del puerto unificado para inspeccionar la siguiente solicitud e inyectar nuevamente la IP real. Esto mantiene el `challenge` y el `authorize` ligados al mismo equipo incluso cuando el cliente HTTP intenta reutilizar conexiones.
+
 ---
 
 ## 🌐 Esquema de Conectividad y Puertos
